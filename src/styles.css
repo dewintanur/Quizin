@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@plugin "@tailwindcss/forms";
+@plugin "@tailwindcss/aspect-ratio";
+@plugin "@tailwindcss/container-queries";
+
+/* aktifkan reset dasar biar tampilan lebih rapi */
+@layer base {
+  * {
+    @apply box-border;
+  }
+
+  body {
+    @apply bg-gray-100 text-gray-800 font-sans;
+  }
+
+  button {
+    @apply cursor-pointer transition-colors duration-200;
+  }
+}
