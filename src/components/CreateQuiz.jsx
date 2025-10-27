@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 export default function CreateQuiz() {
   const [title, setTitle] = useState("");
+  const [timerMinutes, setTimerMinutes] = useState(1); // default 1 menit
   const [questions, setQuestions] = useState([]);
   const [current, setCurrent] = useState({
     question: "",
@@ -15,7 +16,7 @@ export default function CreateQuiz() {
 
   const handleAddQuestion = () => {
     if (!current.question || !current.correct) {
-      alert("Lengkapi pertanyaan dan jawaban benar!");
+      alert("Please complete the question and correct answer!");
       return;
     }
     setQuestions([...questions, current]);
@@ -24,7 +25,7 @@ export default function CreateQuiz() {
 
   const handleSaveQuiz = () => {
     if (!title || questions.length === 0) {
-      alert("Isi judul dan minimal 1 soal!");
+      alert("Please enter a title and at least 1 question!");
       return;
     }
 
@@ -34,6 +35,7 @@ export default function CreateQuiz() {
     all.push({
       code,
       title,
+      timer: timerMinutes * 60, // simpan timer dalam detik
       questions,
       createdBy: user?.name || "Unknown",
       results: [],
@@ -41,27 +43,39 @@ export default function CreateQuiz() {
 
     localStorage.setItem("localQuizzes", JSON.stringify(all));
 
-    alert(`Quiz berhasil dibuat! Kode kamu: ${code}`);
+    alert(`Quiz created successfully! Your code: ${code}`);
     navigate("/myquizzes");
   };
 
   return (
     <div className="min-h-screen bg-indigo-100 flex flex-col items-center py-10 font-[Poppins,sans-serif]">
       <div className="bg-white shadow-lg rounded-3xl p-8 w-full max-w-3xl">
-        <h2 className="text-3xl font-bold text-center mb-6">Buat Quiz Baru</h2>
+        <h2 className="text-3xl font-bold text-center mb-6">Create New Quiz</h2>
 
+        {/* Quiz Title */}
         <input
           type="text"
-          placeholder="Judul Quiz"
+          placeholder="Quiz Title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           className="w-full p-3 border rounded-lg mb-4"
         />
 
+        {/* Timer in minutes */}
+        <input
+          type="number"
+          min={1}
+          placeholder="Timer (minutes)"
+          value={timerMinutes}
+          onChange={(e) => setTimerMinutes(Number(e.target.value))}
+          className="w-full p-3 border rounded-lg mb-6"
+        />
+
+        {/* Add Question */}
         <div className="mb-6">
           <input
             type="text"
-            placeholder="Pertanyaan"
+            placeholder="Question"
             value={current.question}
             onChange={(e) =>
               setCurrent({ ...current, question: e.target.value })
@@ -72,7 +86,7 @@ export default function CreateQuiz() {
             <input
               key={i}
               type="text"
-              placeholder={`Jawaban ${i + 1}`}
+              placeholder={`Answer ${i + 1}`}
               value={ans}
               onChange={(e) => {
                 const newAns = [...current.answers];
@@ -84,7 +98,7 @@ export default function CreateQuiz() {
           ))}
           <input
             type="text"
-            placeholder="Jawaban benar"
+            placeholder="Correct Answer"
             value={current.correct}
             onChange={(e) =>
               setCurrent({ ...current, correct: e.target.value })
@@ -95,15 +109,14 @@ export default function CreateQuiz() {
             onClick={handleAddQuestion}
             className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600"
           >
-            Tambah Soal
+            Add Question
           </button>
         </div>
 
+        {/* Show added questions */}
         {questions.length > 0 && (
           <div className="mb-6">
-            <h3 className="font-semibold text-lg mb-2">
-              Soal yang sudah ditambahkan:
-            </h3>
+            <h3 className="font-semibold text-lg mb-2">Questions Added:</h3>
             <ul className="list-disc ml-6">
               {questions.map((q, i) => (
                 <li key={i}>{q.question}</li>
@@ -116,7 +129,7 @@ export default function CreateQuiz() {
           onClick={handleSaveQuiz}
           className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700"
         >
-          Simpan Quiz
+          Save Quiz
         </button>
       </div>
     </div>

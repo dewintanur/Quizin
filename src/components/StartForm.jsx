@@ -7,9 +7,11 @@ export default function StartForm({ user, onLogout, onStart }) {
   const [progressData, setProgressData] = useState(null);
   const navigate = useNavigate();
 
-  // Cek apakah ada progress tersimpan (yang belum selesai)
+  const progressKey = `quizProgress_${user?.name || "guest"}`;
+
+  // Check if there's saved progress for this user
   useEffect(() => {
-    const progress = JSON.parse(localStorage.getItem("quizProgress") || "null");
+    const progress = JSON.parse(localStorage.getItem(progressKey) || "null");
     if (progress && !progress.isFinished) {
       setHasProgress(true);
       setProgressData(progress);
@@ -17,37 +19,37 @@ export default function StartForm({ user, onLogout, onStart }) {
       setHasProgress(false);
       setProgressData(null);
     }
-  }, []);
+  }, [progressKey]);
 
-  // Join pakai kode game
+  // Join using game code
   const handleJoin = (e) => {
     e.preventDefault();
-    if (!gameCode.trim()) return alert("Masukkan kode game dulu ya 🎮");
+    if (!gameCode.trim()) return alert("Please enter a game code 🎮");
 
     localStorage.setItem("currentQuizCode", gameCode);
     onStart?.({ type: "custom", code: gameCode });
     navigate(`/quiz?code=${gameCode}`);
   };
 
-  // 🔹 Pilih kategori umum
+  // Select general category
   const handleSelectQuiz = (title) => {
     localStorage.setItem("currentQuizCategory", title);
     onStart?.(title);
     navigate(`/quiz?category=${encodeURIComponent(title)}`);
   };
 
-  //  Lanjutkan quiz yang belum selesai
+  // Continue previous quiz
   const handleContinue = () => {
-    if (!progressData) return alert("Tidak ada quiz yang bisa dilanjutkan 😅");
+    if (!progressData) return alert("No quiz available to continue 😅");
     navigate(`/quiz?resume=true`);
   };
 
-  //  Mulai quiz baru (hapus progress lama)
+  // Start new quiz (remove old progress)
   const handleStartNew = () => {
-    localStorage.removeItem("quizProgress");
+    localStorage.removeItem(progressKey);
     setHasProgress(false);
     const lastCategory =
-      localStorage.getItem("currentQuizCategory") || "Soal Umum";
+      localStorage.getItem("currentQuizCategory") || "General Quiz";
     onStart?.(lastCategory);
     navigate(`/quiz?category=${encodeURIComponent(lastCategory)}`);
   };
@@ -63,7 +65,7 @@ export default function StartForm({ user, onLogout, onStart }) {
       {/* Header */}
       <div className="w-full max-w-4xl flex justify-between items-center mb-12">
         <div className="bg-[#d7f87d] text-gray-800 font-semibold px-6 py-2 rounded-full text-lg shadow">
-          Halo, {user?.name || "Pemain"} 👋
+          Hello, {user?.name || "Player"} 👋
         </div>
         <button
           onClick={handleLogout}
@@ -73,25 +75,25 @@ export default function StartForm({ user, onLogout, onStart }) {
         </button>
       </div>
 
-      {/* 🔸 Tombol Lanjutkan / Mulai Baru jika ada progress */}
+      {/* Continue / Start New buttons if progress exists */}
       {hasProgress && (
         <div className="flex flex-col sm:flex-row gap-4 mb-12">
           <button
             onClick={handleContinue}
             className="bg-[#a58cfb] text-white px-8 py-4 rounded-full font-semibold text-lg shadow hover:bg-[#967cf6] active:scale-95 transition"
           >
-            🔁 Lanjutkan Quiz Sebelumnya
+            🔁 Continue Previous Quiz
           </button>
           <button
             onClick={handleStartNew}
             className="bg-[#f6c76e] text-gray-900 px-8 py-4 rounded-full font-semibold text-lg shadow hover:bg-[#ffd88c] active:scale-95 transition"
           >
-            ✨ Mulai Quiz Baru
+            ✨ Start New Quiz
           </button>
         </div>
       )}
 
-      {/* Gabung dengan Kode Game */}
+      {/* Join with Game Code */}
       <form
         onSubmit={handleJoin}
         className="flex w-full max-w-3xl bg-[#a58cfb] rounded-full overflow-hidden shadow-lg mb-12"
@@ -100,25 +102,25 @@ export default function StartForm({ user, onLogout, onStart }) {
           type="text"
           value={gameCode}
           onChange={(e) => setGameCode(e.target.value)}
-          placeholder="Masukkan Kode Game (misal: ABC123)"
+          placeholder="Enter Game Code (e.g., ABC123)"
           className="flex-1 px-6 py-4 text-lg bg-[#a58cfb] text-white placeholder-white focus:outline-none"
         />
         <button
           type="submit"
           className="bg-[#f6c76e] text-gray-900 font-semibold px-8 py-4 rounded-r-full hover:bg-[#ffd88c] active:scale-95 transition-all"
         >
-          Gabung
+          Join
         </button>
       </form>
 
-      {/* Pilihan Quiz Umum */}
+      {/* General Quiz Options */}
       <div className="w-full max-w-3xl text-left">
         <h2 className="text-xl font-semibold text-gray-800 mb-6">
-          Coba Quiz Seru Lainnya ✨
+          Try Other Fun Quizzes ✨
         </h2>
 
         <div className="grid grid-cols-2 gap-4">
-          {["Soal Matematika", "Soal Bahasa", "Soal IPA", "Soal Umum"].map(
+          {["Math Quiz", "Language Quiz", "Science Quiz", "General Quiz"].map(
             (title, i) => (
               <button
                 key={i}

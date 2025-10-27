@@ -8,30 +8,44 @@ export default function MyQuizzes() {
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user"));
     const saved = JSON.parse(localStorage.getItem("localQuizzes") || "[]");
-
     const myQuizzes = saved.filter((q) => q.createdBy === user?.name);
     setQuizzes(myQuizzes);
   }, []);
 
   const handleDelete = (code) => {
-    if (!window.confirm("Yakin ingin menghapus quiz ini?")) return;
-
+    if (!window.confirm("Are you sure you want to delete this quiz?")) return;
     const all = JSON.parse(localStorage.getItem("localQuizzes") || "[]");
     const updated = all.filter((q) => q.code !== code);
     localStorage.setItem("localQuizzes", JSON.stringify(updated));
     setQuizzes(updated);
   };
 
+  const handleLogout = () => {
+    if (!window.confirm("Are you sure you want to logout?")) return;
+    localStorage.removeItem("user");
+    localStorage.removeItem("role");
+    localStorage.removeItem("currentQuizCategory");
+    localStorage.removeItem("quizProgress");
+    navigate("/");
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-100 to-green-300 py-10 font-[Poppins,sans-serif]">
       <div className="max-w-5xl mx-auto bg-white/70 backdrop-blur-md p-10 rounded-3xl shadow-xl border border-white/30">
-        <h1 className="text-3xl font-extrabold text-center mb-8 text-gray-800">
-          Quiz Buatan Saya
-        </h1>
+        {/* Header with Logout */}
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-extrabold text-gray-800">My Quizzes</h1>
+          <button
+            onClick={handleLogout}
+            className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 font-semibold transition"
+          >
+            Logout
+          </button>
+        </div>
 
         {quizzes.length === 0 ? (
           <p className="text-center text-gray-600 text-lg">
-            Kamu belum membuat quiz
+            You haven't created any quizzes yet
           </p>
         ) : (
           quizzes.map((quiz) => (
@@ -44,20 +58,20 @@ export default function MyQuizzes() {
                   {quiz.title}
                 </h3>
                 <span className="text-sm text-gray-500 italic">
-                  Dibuat oleh:{" "}
+                  Created by:{" "}
                   <span className="font-semibold text-green-700">
-                    {quiz.createdBy || "Tidak diketahui"}
+                    {quiz.createdBy || "Unknown"}
                   </span>
                 </span>
               </div>
 
               <div className="text-gray-700 space-y-1 mb-4">
                 <p>
-                  <span className="font-semibold">Jumlah Soal:</span>{" "}
+                  <span className="font-semibold">Number of Questions:</span>{" "}
                   {quiz.questions.length}
                 </p>
                 <p>
-                  <span className="font-semibold">Kode Quiz:</span>{" "}
+                  <span className="font-semibold">Quiz Code:</span>{" "}
                   <span className="bg-yellow-200 px-2 py-1 rounded-md font-mono">
                     {quiz.code}
                   </span>
@@ -69,29 +83,28 @@ export default function MyQuizzes() {
                   onClick={() => navigate(`/quiz?code=${quiz.code}`)}
                   className="flex-1 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 font-semibold transition"
                 >
-                  Mainkan Quiz
+                  Play Quiz
                 </button>
                 <button
                   onClick={() => handleDelete(quiz.code)}
                   className="flex-1 bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 font-semibold transition"
                 >
-                  Hapus
+                  Delete
                 </button>
               </div>
 
-              {/* 🔹 tampilkan hasil pemain */}
               {quiz.results && quiz.results.length > 0 && (
                 <div className="mt-4">
                   <h4 className="font-semibold mb-3 text-gray-700 text-lg">
-                    Hasil Pemain:
+                    Player Results:
                   </h4>
                   <div className="overflow-x-auto rounded-lg border border-gray-200">
                     <table className="w-full text-sm border-collapse">
                       <thead className="bg-gray-100 text-gray-700">
                         <tr>
-                          <th className="p-3 border">Nama Pemain</th>
-                          <th className="p-3 border">Nilai Akhir</th>
-                          <th className="p-3 border">Tanggal Main</th>
+                          <th className="p-3 border">Player Name</th>
+                          <th className="p-3 border">Final Score</th>
+                          <th className="p-3 border">Date Played</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -137,7 +150,7 @@ export default function MyQuizzes() {
             onClick={() => navigate("/create")}
             className="bg-green-500 text-white px-8 py-3 rounded-xl font-semibold text-lg hover:bg-green-600 transition shadow-md hover:shadow-lg"
           >
-            + Buat Quiz Baru
+            + Create New Quiz
           </button>
         </div>
       </div>

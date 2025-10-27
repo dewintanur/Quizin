@@ -8,19 +8,15 @@ export default function Result({ answers, total, onRestart, onLogout }) {
   const score = correct * 10;
 
   const stats = [
-    { label: "Total Soal", value: total, color: "bg-[#94f8ef]" },
-    {
-      label: "Jumlah Dikerjakan",
-      value: answers.length,
-      color: "bg-[#f8a7a7]",
-    },
-    { label: "Benar", value: correct, color: "bg-[#ebf87d]" },
-    { label: "Salah", value: wrong, color: "bg-[#f6d57a]" },
-    { label: "Belum Dijawab", value: unanswered, color: "bg-[#8ca2f8]" },
+    { label: "Total Questions", value: total, color: "bg-[#94f8ef]" },
+    { label: "Answered", value: answers.length, color: "bg-[#f8a7a7]" },
+    { label: "Correct", value: correct, color: "bg-[#ebf87d]" },
+    { label: "Incorrect", value: wrong, color: "bg-[#f6d57a]" },
+    { label: "Unanswered", value: unanswered, color: "bg-[#8ca2f8]" },
     { label: "Total Score", value: score, color: "bg-[#f88cf8]" },
   ];
 
-  //Simpan hasil ke quiz di localStorage
+  // Save quiz result to localStorage
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user"));
     const quizProgress = JSON.parse(
@@ -61,7 +57,7 @@ export default function Result({ answers, total, onRestart, onLogout }) {
         transition={{ duration: 0.6 }}
         className="bg-[#dbf873] text-gray-800 font-semibold text-2xl px-10 py-3 rounded-full shadow mb-10"
       >
-        Hasil Quiz
+        Quiz Results
       </motion.div>
 
       <motion.div
@@ -95,7 +91,7 @@ export default function Result({ answers, total, onRestart, onLogout }) {
           onClick={onRestart}
           className="bg-[#d48cf8] text-white font-medium px-6 py-2 rounded-full shadow hover:brightness-110 transition"
         >
-          Kembali ke Beranda
+          Back to Home
         </button>
         <button
           onClick={onLogout}

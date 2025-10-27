@@ -12,7 +12,7 @@ export default function App() {
   const [role, setRole] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
 
-  // Saat pertama kali load, ambil data dari localStorage
+  // Load data from localStorage on first render
   useEffect(() => {
     const savedUser = localStorage.getItem("user");
     const savedRole = localStorage.getItem("role");
@@ -23,7 +23,7 @@ export default function App() {
     if (savedCategory) setSelectedCategory(savedCategory);
   }, []);
 
-  //  Logout user sepenuhnya
+  // Full logout
   const handleLogout = () => {
     localStorage.removeItem("user");
     localStorage.removeItem("role");
@@ -34,24 +34,23 @@ export default function App() {
     setSelectedCategory(null);
   };
 
-  // Setelah login berhasil
+  // After successful login
   const handleLogin = (userData) => {
     setUser(userData);
     localStorage.setItem("user", JSON.stringify(userData));
     localStorage.setItem("role", role);
   };
 
-  // Saat user mulai quiz dari StartForm
+  // When player starts a quiz
   const handleStart = (categoryTitle) => {
     setSelectedCategory(categoryTitle);
     localStorage.setItem("currentQuizCategory", categoryTitle);
   };
 
-  // Jika user punya progress, kita ambil kategorinya dari localStorage
+  // Get active category if player has ongoing quiz
   const getEffectiveCategory = () => {
     const progress = JSON.parse(localStorage.getItem("quizProgress") || "null");
     if (progress && !progress.isFinished) {
-      // quiz yang sedang berjalan
       return progress.category || selectedCategory;
     }
     return selectedCategory || localStorage.getItem("currentQuizCategory");
@@ -60,10 +59,10 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Pilih Role */}
+        {/* Select Role */}
         <Route path="/" element={<SelectRole onSelectRole={setRole} />} />
 
-        {/* Login untuk pemain / pembuat */}
+        {/* Login for player / creator */}
         <Route
           path="/login"
           element={
@@ -75,11 +74,11 @@ export default function App() {
           }
         />
 
-        {/* Halaman Start (khusus pemain) */}
+        {/* Start page (player only) */}
         <Route
           path="/start"
           element={
-            user && role === "pemain" ? (
+            user && role === "player" ? (
               <StartForm
                 user={user}
                 onLogout={handleLogout}
@@ -91,11 +90,11 @@ export default function App() {
           }
         />
 
-        {/* Halaman Quiz */}
+        {/* Quiz page */}
         <Route
           path="/quiz"
           element={
-            user && role === "pemain" ? (
+            user && role === "player" ? (
               <Quiz user={user} category={getEffectiveCategory()} />
             ) : (
               <Navigate to="/start" replace />
@@ -103,11 +102,11 @@ export default function App() {
           }
         />
 
-        {/* Daftar kuis milik pembuat */}
+        {/* Creator's quiz list */}
         <Route
           path="/myquizzes"
           element={
-            user && role === "pembuat" ? (
+            user && role === "creator" ? (
               <MyQuizzes user={user} onLogout={handleLogout} />
             ) : (
               <Navigate to="/" replace />
@@ -115,11 +114,11 @@ export default function App() {
           }
         />
 
-        {/* Halaman membuat quiz baru */}
+        {/* Create new quiz */}
         <Route
           path="/create"
           element={
-            user && role === "pembuat" ? (
+            user && role === "creator" ? (
               <CreateQuiz user={user} onLogout={handleLogout} />
             ) : (
               <Navigate to="/" replace />

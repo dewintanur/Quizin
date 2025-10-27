@@ -17,36 +17,13 @@ function shuffleArray(arr) {
   return arr.sort(() => Math.random() - 0.5);
 }
 
-function translateText(text) {
-  const dictionary = {
-    Which: "Manakah",
-    What: "Apa",
-    Who: "Siapa",
-    "How many": "Berapa banyak",
-    How: "Bagaimana",
-    When: "Kapan",
-    True: "Benar",
-    False: "Salah",
-    Question: "Pertanyaan",
-    Answer: "Jawaban",
-    and: "dan",
-    or: "atau",
-    is: "adalah",
-  };
-  let translated = text;
-  for (const [en, id] of Object.entries(dictionary)) {
-    const regex = new RegExp(`\\b${en}\\b`, "gi");
-    translated = translated.replace(regex, id);
-  }
-  return translated;
-}
-
 export default function Quiz({ user }) {
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState([]);
   const [timeLeft, setTimeLeft] = useState(60);
   const [done, setDone] = useState(false);
+  const [category, setCategory] = useState("General");
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -55,16 +32,19 @@ export default function Quiz({ user }) {
   const isResume = params.get("resume") === "true";
   const categoryParam = params.get("category");
 
-  //  Load pertanyaan
+  const progressKey = `quizProgress_${user?.name || "guest"}`;
+
+  // Load questions
   useEffect(() => {
     async function loadQuestions() {
-      const saved = JSON.parse(localStorage.getItem("quizProgress") || "null");
+      const saved = JSON.parse(localStorage.getItem(progressKey) || "null");
 
       if (isResume && saved && !saved.isFinished) {
         setQuestions(saved.questions);
         setAnswers(saved.answers || []);
         setCurrentIndex(saved.currentIndex || 0);
         setTimeLeft(saved.timeLeft || 60);
+        setCategory(saved.category || "General");
         return;
       }
 
@@ -77,26 +57,29 @@ export default function Quiz({ user }) {
           correct: q.correct,
           answers: shuffleArray([...q.answers]),
         }));
+
         setQuestions(formatted);
+        setTimeLeft(localQuiz.timer || 60);
+        setCategory(localQuiz.category || "General");
         return;
       }
 
       const selectedCategory =
         categoryParam ||
         localStorage.getItem("currentQuizCategory") ||
-        "Soal Umum";
+        "General";
 
       let apiUrl = "";
       switch (selectedCategory) {
-        case "Soal Matematika":
+        case "Math":
           apiUrl =
             "https://opentdb.com/api.php?amount=10&category=19&type=multiple";
           break;
-        case "Soal Bahasa":
+        case "Language":
           apiUrl =
             "https://opentdb.com/api.php?amount=10&category=10&type=multiple";
           break;
-        case "Soal IPA":
+        case "Science":
           apiUrl =
             "https://opentdb.com/api.php?amount=10&category=17&type=multiple";
           break;
@@ -109,11 +92,11 @@ export default function Quiz({ user }) {
         const data = await res.json();
 
         const formatted = data.results.map((q) => ({
-          question: translateText(decodeHtml(q.question)),
-          correct: translateText(decodeHtml(q.correct_answer)),
+          question: decodeHtml(q.question),
+          correct: decodeHtml(q.correct_answer),
           answers: shuffleArray([
-            translateText(decodeHtml(q.correct_answer)),
-            ...q.incorrect_answers.map((a) => translateText(decodeHtml(a))),
+            decodeHtml(q.correct_answer),
+            ...q.incorrect_answers.map(decodeHtml),
           ]),
         }));
 
@@ -122,6 +105,7 @@ export default function Quiz({ user }) {
           JSON.stringify(formatted)
         );
         setQuestions(formatted);
+        setCategory(selectedCategory);
       } catch {
         const cached = JSON.parse(
           localStorage.getItem(`cached_${selectedCategory}`) || "[]"
@@ -131,24 +115,25 @@ export default function Quiz({ user }) {
             ? cached
             : [
                 {
-                  question: "API sedang dibatasi. Ini soal contoh:",
-                  correct: "Jawaban benar",
+                  question: "API limit reached. Example question:",
+                  correct: "Correct answer",
                   answers: shuffleArray([
-                    "Jawaban benar",
-                    "Salah 1",
-                    "Salah 2",
-                    "Salah 3",
+                    "Correct answer",
+                    "Wrong 1",
+                    "Wrong 2",
+                    "Wrong 3",
                   ]),
                 },
               ]
         );
+        setCategory(selectedCategory);
       }
     }
 
     loadQuestions();
-  }, [isResume, code, categoryParam, navigate]);
+  }, [isResume, code, categoryParam, navigate, progressKey]);
 
-  //  Timer
+  // Timer
   useEffect(() => {
     if (done || questions.length === 0) return;
     const timer = setInterval(() => {
@@ -165,22 +150,32 @@ export default function Quiz({ user }) {
     return () => clearInterval(timer);
   }, [done, questions]);
 
-  //  Simpan progres
+  // Save progress per user
   useEffect(() => {
     if (questions.length > 0 && !done) {
       localStorage.setItem(
-        "quizProgress",
+        progressKey,
         JSON.stringify({
           code,
           questions,
           answers,
           currentIndex,
           timeLeft,
+          category,
           isFinished: false,
         })
       );
     }
-  }, [answers, currentIndex, timeLeft, done, questions, code]);
+  }, [
+    answers,
+    currentIndex,
+    timeLeft,
+    done,
+    questions,
+    code,
+    category,
+    progressKey,
+  ]);
 
   const handleAnswer = (answer) => {
     const q = questions[currentIndex];
@@ -193,10 +188,7 @@ export default function Quiz({ user }) {
 
     if (nextIndex >= questions.length) {
       setDone(true);
-      localStorage.setItem(
-        "quizProgress",
-        JSON.stringify({ isFinished: true })
-      );
+      localStorage.setItem(progressKey, JSON.stringify({ isFinished: true }));
     }
   };
 
@@ -219,7 +211,7 @@ export default function Quiz({ user }) {
   if (questions.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-indigo-100 font-[Poppins,sans-serif] text-gray-700">
-        Memuat soal...
+        Loading questions...
       </div>
     );
   }
@@ -233,7 +225,9 @@ export default function Quiz({ user }) {
       {/* Header */}
       <div className="w-full max-w-4xl flex justify-between items-center mb-6">
         <div className="bg-[#d7f87d] text-gray-800 font-semibold px-6 py-2 rounded-full text-lg shadow">
-          {code ? `Kode: ${code}` : "Quiz"}
+          {code
+            ? `Code: ${code} — Category: ${category}`
+            : `Category: ${category || "General"}`}
         </div>
         <div className="flex gap-3 items-center">
           <div className="bg-pink-300 text-gray-800 px-4 py-2 rounded-full font-medium">
@@ -245,7 +239,7 @@ export default function Quiz({ user }) {
         </div>
       </div>
 
-      {/* Soal */}
+      {/* Question */}
       <div className="w-full max-w-4xl bg-[#a58cfb] rounded-3xl p-8 shadow-xl">
         <div className="bg-white rounded-2xl p-6 mb-8 text-center text-gray-800 font-medium text-lg">
           {q.question}
@@ -276,7 +270,7 @@ export default function Quiz({ user }) {
         onClick={handleLogout}
         className="mt-8 bg-red-500 text-white px-6 py-2 rounded-full font-semibold hover:bg-red-600 transition"
       >
-        Keluar
+        Logout
       </button>
     </div>
   );
